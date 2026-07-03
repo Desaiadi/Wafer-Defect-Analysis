@@ -1,0 +1,68 @@
+# Faithful reproduction of Shin & Yoo, Sensors 2023 (s23041926).
+# Every value here is chosen to match the paper; deviations are flagged inline.
+
+seed: 42
+
+data:
+  raw_pkl: data/LSWMD.pkl              # uncompressed LSWMD (WM-811K) pickle
+  processed_dir: data/processed         # cached filtered/labeled arrays land here
+  # 9 canonical classes, in the paper's Table 2 order.
+  classes: [Center, Donut, Edge-Loc, Edge-Ring, Loc, Near-full, Random, Scratch, none]
+
+render:
+  size: 224                 # paper: 224 x 224
+  channels: 3               # paper: "converted into a 3-channel image"
+  # How the {0:no-die, 1:good-die, 2:fail-die} map becomes pixels:
+  #   gray   -> intensities {0,128,255} replicated across 3 channels (default, faithful)
+  #   onehot -> one channel per value (often a bit stronger; use in phase 2 ablations)
+  encoding: gray
+  resize_interp: nearest    # preserve discrete die structure when up/down-sampling
+  # ImageNet stats — only meaningful when models.pretrained: true
+  normalize_mean: [0.485, 0.456, 0.406]
+  normalize_std:  [0.229, 0.224, 0.225]
+
+split:
+  test_frac: 0.20           # 80/20 train/test, stratified
+  k_folds: 4                # within the 80%, 4-fold CV -> effective 6:2:2
+  # Test set keeps the natural (imbalanced) distribution — NO augmentation.
+
+augment:
+  # Paper §3.1 augmentation set. Applied (randomly) to TRAIN only.
+  target_per_defect_class: 10000   # oversample each of the 8 defect classes to 10k; 'none' untouched
+  random_rotation_deg: 180
+  random_horizontal_flip: 0.5
+  random_vertical_flip: 0.5
+  random_crop_scale: [0.8, 1.0]
+  gaussian_blur_kernel: 3
+  gaussian_blur_sigma: [0.1, 2.0]
+  random_erasing_p: 0.25
+
+train:
+  optimizer: adam
+  lr: 1.0e-4                # paper §4.2
+  batch_size: 128           # paper §4.2
+  epochs: 30                # paper unspecified; 30 + early stop is ample at this scale
+  weight_decay: 0.0
+  loss: cross_entropy       # paper Eq. 3
+  amp: true                 # mixed precision (CUDA) — speed only, not in paper
+  early_stop_patience: 6    # on val macro-F1
+  num_workers: 4
+
+models:
+  pretrained: false         # paper trains from scratch; set true for a stronger baseline
+  # The exact lineup from Tables 9–12.
+  list:
+    - resnet18              # heavy baseline
+    - efficientnet_v2_s
+    - shufflenet_v2_x1_0
+    - shufflenet_v2_x0_5
+    - mobilenet_v2
+    - mobilenet_v3_small   # the paper's winner
+
+eval:
+  metrics: [accuracy, macro_f1, per_class_f1]
+  save_confusion_matrix: true
+
+profile:
+  throughput_batches: 50    # batches to time for images/s
+  measure_cpu: true         # paper reports GPU + CPU throughput

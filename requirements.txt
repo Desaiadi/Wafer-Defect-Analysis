@@ -1,0 +1,18 @@
+# Wafer Defect Analysis — pinned for Colab (CUDA) / Python 3.10–3.11
+# torch/torchvision come preinstalled on Colab; pin only if you need a specific build.
+torch>=2.2
+torchvision>=0.17
+numpy>=1.24,<2.0
+pandas>=2.0
+scikit-learn>=1.3
+pillow>=10.0
+pyyaml>=6.0
+tqdm>=4.66
+matplotlib>=3.7
+seaborn>=0.13
+
+# Profiling (FLOPs / MAdds). Either works; code degrades gracefully if absent.
+fvcore>=0.1.5
+
+# Phase 2 (modern backbones + SSL). Not needed for the faithful reproduction.
+timm>=1.0.0

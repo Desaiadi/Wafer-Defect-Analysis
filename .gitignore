@@ -1,0 +1,28 @@
+# Data — never commit the dataset (2 GB) or processed caches
+data/*.pkl
+data/*.pkl.zip
+data/processed/
+*.npy
+*.npz
+
+# Runs
+runs/
+checkpoints/
+*.pth
+*.ckpt
+wandb/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+
+# Local tooling / editor config (keep personal settings out of the repo)
+.claude/settings.local.json
+convert_lswmd.py
+/tmp/
